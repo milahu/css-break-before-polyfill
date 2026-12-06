@@ -7,8 +7,8 @@ even pages on the left, odd pages on the right
 
 ## live demo
 
-- [example.xhtml](https://milahu.github.io/css-break-before-polyfill/example.xhtml) - with polyfill
-- [example.xhtml#no-preserve-page-parity](https://milahu.github.io/css-break-before-polyfill/example.xhtml#no-preserve-page-parity) - without polyfill
+- [doc/example.xhtml](https://milahu.github.io/css-break-before-polyfill/doc/example.xhtml) - with polyfill
+- [doc/example.xhtml#no-preserve-page-parity](https://milahu.github.io/css-break-before-polyfill/doc/example.xhtml#no-preserve-page-parity) - without polyfill
 
 ## bundle size
 
