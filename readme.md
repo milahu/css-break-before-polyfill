@@ -5,6 +5,11 @@ polyfill for the CSS style `break-before:left` and `break-before:right`
 insert empty pages to preserve page parity:  
 even pages on the left, odd pages on the right
 
+## live demo
+
+- [example.xhtml](https://milahu.github.io/css-break-before-polyfill/example.xhtml) - with polyfill
+- [example.xhtml#no-preserve-page-parity](https://milahu.github.io/css-break-before-polyfill/example.xhtml#no-preserve-page-parity) - without polyfill
+
 ## bundle size
 
 - css-break-before-polyfill.js: 7.76 KB
