@@ -39,6 +39,8 @@ these browsers fail to render the CSS style `break-before:left` and `break-befor
 ## related
 
 - [paged-media/docs/support.md](https://github.com/humanwhocodes/paged-media/blob/main/docs/support.md#not-supported-polyfilled)
+  - [paged-media.js](https://unpkg.com/@humanwhocodes/paged-media/dist/paged-media.js): 163 KB
+  - [paged-media.min.js](https://unpkg.com/@humanwhocodes/paged-media/dist/paged-media.min.js): 70 KB
 - [MDN: break-before](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/break-before)
 - [pagedjs](https://github.com/pagedjs/pagedjs) - Display paginated content in the browser
   - also has a polyfill for `break-before:left` and `break-before:right`
