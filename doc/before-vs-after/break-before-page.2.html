@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Test break-before 2</title>
+<style>
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 1cm;
+  }
+  body {
+    margin: 0;
+  }
+  .page {
+    min-height: 1px;
+    break-before: page;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page"><br><!-- empty page 1 --></div>
+<div class="page"><br><!-- empty page 2 --></div>
+<div class="page">Page 3</div>
+<div class="page"><br><!-- empty page 4 --></div>
+<div class="page">Page 5</div>
+<div class="page">Page 6</div>
+<div class="page"><br><!-- empty page 7 --></div>
+<div class="page"><br><!-- empty page 8 --></div>
+</body>
+</html>
