@@ -12,6 +12,18 @@ even pages on the left, odd pages on the right
 - [doc/example.xhtml#no-preserve-page-parity](https://milahu.github.io/css-break-before-polyfill/doc/example.xhtml#no-preserve-page-parity) - without polyfill
   - output: [doc/example.xhtml.no-preserve-page-parity.pdf](https://milahu.github.io/css-break-before-polyfill/doc/example.xhtml.no-preserve-page-parity.pdf)
 
+example output in the javascript console:
+
+```
+preparePrint: page overflow: input page 5 covers 2 output pages (5-6)
+preparePrint: restoring page parity: inserting blank output page 7 to move input page 6 to output page 8
+preparePrint: page overflow: input page 8 covers 2 output pages (10-11)
+preparePrint: restoring page parity: inserting blank output page 12 to move input page 9 to output page 13
+preparePrint: page overflow: input page 9 covers 4 output pages (13-16)
+preparePrint: restoring page parity: inserting blank output page 17 to move input page 10 to output page 18
+preparePrint: page overflow: input page 10 covers 5 output pages (18-22)
+```
+
 ## bundle size
 
 - css-break-before-polyfill.js: 7.76 KB
