@@ -2,8 +2,8 @@
 
 **User:** Anonymous  
 **Created:** 2026/12/5 11:58:30  
-**Updated:** 2026/12/6 8:23:56  
-**Exported:** 2026/12/6 8:24:57  
+**Updated:** 2026/12/6 9:11:20  
+**Exported:** 2026/12/6 9:12:33  
 **Link:** [<https://chatgpt.com/c/6b13ee55-c9a4-83ed-8860-38957568a619>](https://chatgpt.com/c/6b13ee55-c9a4-83ed-8860-38957568a619)
 
 ## Prompt:
@@ -1168,9 +1168,300 @@ I inspected the current upstream source, but have not compiled Chromium, run its
 
 Nevertheless, your observed rendering behavior is entirely consistent with the current source code.
 
+## Prompt:
+
+12/6/2026, 8:55:52 AM
+
+yay! i have turned your code into a polyfill:
+
+[<https://github.com/milahu/css-break-before-polyfill>](https://github.com/milahu/css-break-before-polyfill)
+
+now help me fix this fixme:
+
+    // FIXME parse pageWidth and pageHeight from page style
+    // @media print {
+    //     @page {
+    //         size: A5 portrait;
+    //         margin: 10mm;
+    //     }
+    // }
+    const pageWidth = "128mm";
+    const pageHeight = "190mm";
+
 ## Response:
 
-12/6/2026, 8:22:21 AM
+12/6/2026, 8:55:55 AM
+
+> **Searched 2 websites**
+>
+> Worked for a few seconds
+
+You can use the browser's **CSS Object Model (CSSOM)** to extract the `@page` declarations directly from the document's stylesheets.
+
+Chromium exposes these declarations through `CSSPageRule`, including its `style` property, so you don't need to implement a CSS parser or use regular expressions to parse entire stylesheets.
+
+There are three parts to solving your FIXME:
+
+1.  Find the applicable `@page` rules, including those nested inside `@media print`.
+2.  Resolve the paper size, orientation and margins.
+3.  Calculate the printable content dimensions.
+
+The third part can be delegated to the browser's own CSS length calculation machinery using `calc()`.
+
+## 1. Extract the `@page` styles
+
+The relevant API is [`CSSPageRule`](https://developer.mozilla.org/en-US/docs/Web/API/CSSPageRule), which exposes:
+
+- `rule.selectorText` - for example, `""`, `":left"`, `":right"` or `":first"`.
+- `rule.style` - the CSS declaration block containing `size`, `margin`, etc. <Cite ref="turn156637view1"/>
+
+We can recursively traverse the stylesheets, including nested `@media` rules and imported stylesheets.
+
+Since your polyfill runs in the `beforeprint` event, `matchMedia("print")` should be evaluated there, rather than when the script is initially loaded. This behavior should be tested across your target browsers.
+
+## 2. Parse the `size` descriptor
+
+Unfortunately, CSSOM does not automatically convert named paper sizes such as `A5` into absolute lengths. We need a small lookup table.
+
+The good news is that the CSS specification defines only a handful of named paper sizes. <Cite ref="turn156637view2"/>
+
+Examples:
+
+| Input          | Width   | Height  |
+|----------------|---------|---------|
+| `A5`           | `148mm` | `210mm` |
+| `A5 portrait`  | `148mm` | `210mm` |
+| `A5 landscape` | `210mm` | `148mm` |
+| `landscape A4` | `297mm` | `210mm` |
+| `letter`       | `8.5in` | `11in`  |
+| `15cm 20cm`    | `15cm`  | `20cm`  |
+| `6in`          | `6in`   | `6in`   |
+
+This handles the common size syntax, although it does not yet tokenize complex length expressions such as `calc()`.
+
+## 3. Resolve the page margins
+
+Here is a useful trick: **you don't need to parse the `margin` shorthand yourself.**
+
+The browser already expands shorthand declarations into their individual longhand properties.
+
+For example, given:
+
+You can simply access:
+
+We can also implement a small cascade for generic `@page` rules, respecting source order and `!important`.
+
+This also handles declarations distributed across multiple rules:
+
+## 4. Calculate the printable dimensions
+
+Now we can combine everything:
+
+Using `calc()` means that you don't have to implement conversions between `mm`, `cm`, `in`, `pt` and `px`.
+
+For your example:
+
+The result is:
+
+Which is equivalent to your original hardcoded values.
+
+<box border radius="lg" padding={3} gap={2}>
+  <svg viewBox="0 0 340 280" width="100%">
+    <rect x="95" y="24" width="148" height="210" fill="#94a3b8" fillOpacity=".08" stroke="currentColor" strokeOpacity=".6"/>
+    <rect x="105" y="34" width="128" height="190" fill="#94a3b8" fillOpacity=".25" stroke="#94a3b8" strokeDasharray="4 3"/>
+    <g stroke="currentColor" strokeWidth=".8" opacity=".7">
+      <path d="M95 17 H243 M95 13 V21 M243 13 V21"/>
+      <path d="M251 24 V234 M247 24 H255 M247 234 H255"/>
+      <path d="M105 120 H233 M105 116 V124 M233 116 V124"/>
+      <path d="M169 34 V224 M165 34 H173 M165 224 H173"/>
+      <path d="M95 229 L65 251 H25" fill="none"/>
+    </g>
+    <g fontSize="11" fill="currentColor">
+      <text x="169" y="11" textAnchor="middle">148 mm</text>
+      <text x="261" y="133">210 mm</text>
+      <text x="169" y="113" textAnchor="middle">128 mm</text>
+      <text x="181" y="184" transform="rotate(-90 181 184)">190 mm</text>
+      <text x="25" y="265">10 mm margins</text>
+    </g>
+  </svg>
+  <grid columns={2}>
+    <grid-item>
+      <caption>pageWidth</caption>
+      <title size="xl" color="default">128 mm</title>
+    </grid-item>
+    <grid-item>
+      <caption>pageHeight</caption>
+      <title size="xl" color="default">190 mm</title>
+    </grid-item>
+  </grid>
+</box>
+
+## 5. Integrate it into your polyfill
+
+Replace:
+
+With:
+
+But make sure this is executed **inside `preparePrint()`**, not at script initialization.
+
+You can pass the dimensions to `createMeasurer()`:
+
+And modify its signature accordingly:
+
+Your existing CSS template literals should work with `calc()` expressions without modification.
+
+## 6. Remaining limitations
+
+There are a few edge cases worth documenting in your repository.
+
+| Feature | Supported by this implementation |
+|----|----|
+| Named paper sizes | Yes |
+| Explicit paper dimensions | Yes |
+| Portrait / landscape | Yes |
+| Margin shorthand | Yes |
+| Mixed absolute CSS units | Yes |
+| Nested `@media print` | Yes, subject to print media activation |
+| Multiple generic `@page` rules | Yes |
+| `!important` | Yes, for the simplified cascade |
+| `@page :left` / `:right` | Not yet |
+| `@page :first` | Not yet |
+| Named page selectors | Not yet |
+| Cascade layers | Not yet |
+| Percentage margins | Not yet |
+| `size: auto` | No |
+| User-selected printer margins | No |
+| Cross-origin stylesheets without CSSOM access | No |
+
+The last few limitations are particularly important because browsers do not expose the actual print dialog settings through a standard JavaScript API.
+
+For percentage margins, we would also need to resolve the percentages against the paper dimensions rather than passing them directly into the measurement container.
+
+For unspecified margins, the `0px` fallback is an implementation choice, not necessarily the browser's actual default print margin.
+
+## 7. Supporting mirrored margins later
+
+For your original book-scanning use case, this configuration is easy to accommodate:
+
+Both page sides have identical printable dimensions:
+
+So you only need one measurement container, even though the actual margins differ.
+
+If the total margins differ between left and right pages, however, your multi-column measurement algorithm would need additional work, since ordinary CSS columns all have the same dimensions.
+
+------------------------------------------------------------------------
+
+I see that your [repository](https://github.com/milahu/css-break-before-polyfill) is already down to **4.07 KB unminified and 1.67 KB minified**. That's considerably smaller than our original 50 KB target. <Cite ref="turn156637view0"/>
+
+The CSSOM-based implementation should add only a few kilobytes and requires no dependencies. I haven't executed this code in Chromium or LibreWolf, so the print-event timing and CSSOM serialization behavior still need testing.
+
+### Relevant documentation
+
+- [CSSPageRule](https://developer.mozilla.org/en-US/docs/Web/API/CSSPageRule)
+- [CSSPageRule.style](https://developer.mozilla.org/en-US/docs/Web/API/CSSPageRule/style)
+- [CSS @page size descriptor](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@page/size)
+- [CSS Paged Media Module Level 3](https://drafts.csswg.org/css-page-3/)
+
+## Prompt:
+
+12/6/2026, 9:06:08 AM
+
+no, that throws
+
+    css-break-before-polyfill.js:77 Uncaught Error: Unknown physical page size: auto
+    parsePageSize @ css-break-before-polyfill.js:77
+    getPageDimensions @ css-break-before-polyfill.js:123
+    createMeasurer @ css-break-before-polyfill.js:135
+    preparePrint @ css-break-before-polyfill.js:179
+
+but i have set the page size with
+
+    <style>
+    @media print {
+        @page {
+            size: A5 portrait;
+        }
+
+so the page size should not be "auto"
+
+## Response:
+
+12/6/2026, 9:06:11 AM
+
+The likely culprit is this condition in my `getPageRules()` implementation:
+
+I incorrectly assumed that the print media query would already be active when the `beforeprint` event fires.
+
+If `matchMedia("print").matches` is still `false` during `beforeprint`, the function skips your entire `@media print` block. Consequently, it never encounters your `@page` rule, and `getPageDimensions()` falls back to `"auto"`.
+
+You can verify this with:
+
+## Fix
+
+Since we are explicitly collecting styles for printing, we should evaluate media queries for the intended medium rather than the currently active medium.
+
+Add this helper:
+
+Then replace `getPageRules()` with:
+
+## Debugging
+
+You can now inspect the collected rules directly, without opening the print dialog:
+
+For your example, this should output:
+
+And:
+
+should return the calculated dimensions.
+
+## An even simpler fix
+
+If you don't care about distinguishing between different media queries for now, you can simply **remove the media-query filtering entirely** from `getPageRules()`.
+
+An `@page` rule is inherently intended for paged media anyway. In most ordinary stylesheets, this will work just fine.
+
+The `matchesPrintMedia()` helper above is deliberately lightweight and is not a fully compliant media-query evaluator. For example, it cannot reliably evaluate `print and (min-width: 100mm)` against the intended paper size.
+
+I haven't reproduced your exception locally, so the debugging snippet is worth running to confirm the diagnosis. But the important architectural correction is that **collecting print styles should not depend on whether the browser has already activated print media.**
+
+## Prompt:
+
+12/6/2026, 9:11:16 AM
+
+# Selected text:
+
+## Selection 1
+
+return part === "print" \|\|  
+part === "all" \|\|  
+part === "not screen" \|\|  
+matchMedia(part).matches &&  
+!/\bscreen\b/.test(part);
+
+## My request:
+
+that expression is too cryptic. i guess this should be
+
+            return (
+                part === "print" ||
+                part === "all" ||
+                part === "not screen" ||    
+                (matchMedia(part).matches && !/\bscreen\b/.test(part))
+            );
+
+right?
+
+## Response:
+
+12/6/2026, 9:11:17 AM
+
+Yes, exactly. Your version is **semantically identical and more readable**.
+
+In JavaScript, `&&` has higher operator precedence than `||`, so the inner parentheses are technically redundant, but they make the intended grouping explicit.
+
+The outer parentheses also allow the expression to begin on a new line without triggering JavaScript's automatic semicolon insertion (ASI) after `return`.
+
+I would use your version.
 
 ------------------------------------------------------------------------
 

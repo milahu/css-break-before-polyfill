@@ -7,8 +7,8 @@ even pages on the left, odd pages on the right
 
 ## bundle size
 
-- css-break-before-polyfill.js: 4.07 KB
-- css-break-before-polyfill.min.js: 1.67 KB
+- css-break-before-polyfill.js: 7.76 KB
+- css-break-before-polyfill.min.js: 3.35 KB
 
 ## browser support
 

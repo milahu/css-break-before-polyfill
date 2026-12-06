@@ -9,16 +9,6 @@
 
 "use strict";
 
-// FIXME parse pageWidth and pageHeight from page style
-// @media print {
-//     @page {
-//         size: A5 portrait;
-//         margin: 10mm;
-//     }
-// }
-const pageWidth = "128mm";
-const pageHeight = "190mm";
-
 const namespace = document.documentElement.namespaceURI;
 
 function createDiv() {
@@ -30,7 +20,132 @@ function cleanup() {
     document.querySelectorAll(".parity-padding").forEach(element => element.remove());
 }
 
+function matchesPrintMedia(media) {
+    const query = media?.mediaText?.trim();
+    if (!query) return true;
+    return query.split(",").some(part => {
+        part = part.trim().toLowerCase();
+        return (
+            part === "print" ||
+            part === "all" ||
+            part === "not screen" ||
+            (matchMedia(part).matches && !/\bscreen\b/.test(part))
+        );
+    });
+}
+
+function* getPageRules(container) {
+    if (container.disabled) return;
+    if (!matchesPrintMedia(container.media)) return;
+    let rules;
+    try {
+        rules = container.cssRules;
+    }
+    catch (error) {
+        if (error.name !== "SecurityError") {
+            throw error;
+        }
+        return;
+    }
+    for (const rule of rules || []) {
+        if (rule instanceof CSSPageRule) {
+            yield rule;
+        }
+        else if (rule instanceof CSSImportRule) {
+            if (rule.styleSheet &&
+                matchesPrintMedia(rule.media)) {
+                yield* getPageRules(rule.styleSheet);
+            }
+        }
+        else if (rule instanceof CSSSupportsRule) {
+            if (CSS.supports(rule.conditionText)) {
+                yield* getPageRules(rule);
+            }
+        }
+        else if (rule.cssRules) {
+            yield* getPageRules(rule);
+        }
+    }
+}
+
+function parsePageSize(size) {
+    const paperSizes = {
+        "a5":     ["148mm", "210mm"],
+        "a4":     ["210mm", "297mm"],
+        "a3":     ["297mm", "420mm"],
+        "b5":     ["176mm", "250mm"],
+        "b4":     ["250mm", "353mm"],
+        "jis-b5": ["182mm", "257mm"],
+        "jis-b4": ["257mm", "364mm"],
+        "letter": ["8.5in", "11in"],
+        "legal":  ["8.5in", "14in"],
+        "ledger": ["11in", "17in"],
+    };
+    const tokens = size.trim().toLowerCase().split(/\s+/);
+    const landscape = tokens.includes("landscape");
+    const dimensions = tokens.filter(token => token !== "portrait" && token !== "landscape");
+    let width, height;
+    if (dimensions.length === 0 || dimensions[0] === "auto") {
+        // Actual printer paper size is not exposed to JS.
+        throw new Error(`Unknown physical page size: ${size}`);
+    }
+    if (paperSizes[dimensions[0]]) {
+        [width, height] = paperSizes[dimensions[0]];
+        if (landscape) {
+            [width, height] = [height, width];
+        }
+    }
+    else {
+        width = dimensions[0];
+        height = dimensions[1] || width;
+    }
+    return { width, height };
+}
+
+function getPageStyle() {
+    const properties = [
+        "size",
+        "margin-top",
+        "margin-right",
+        "margin-bottom",
+        "margin-left",
+    ];
+    const values = {};
+    const priorities = {};
+    for (const sheet of document.styleSheets) {
+        for (const rule of getPageRules(sheet)) {
+            // Only generic @page rules for now.
+            if (rule.selectorText.trim() !== "") {
+                continue;
+            }
+            for (const property of properties) {
+                const value = rule.style.getPropertyValue(property);
+                if (!value) continue;
+                const important = rule.style.getPropertyPriority(property) === "important";
+                if (priorities[property] && !important) continue;
+                values[property] = value;
+                priorities[property] = important;
+            }
+        }
+    }
+    return values;
+}
+
+function getPageDimensions() {
+    const style = getPageStyle();
+    const { width, height } = parsePageSize(style.size || "auto");
+    const top = style["margin-top"] || "0px";
+    const right = style["margin-right"] || "0px";
+    const bottom = style["margin-bottom"] || "0px";
+    const left = style["margin-left"] || "0px";
+    return {
+        pageWidth: `calc(${width} - ${left} - ${right})`,
+        pageHeight: `calc(${height} - ${top} - ${bottom})`,
+    };
+}
+
 function createMeasurer() {
+    const { pageWidth, pageHeight } = getPageDimensions();
     const element = createDiv();
     element.style.cssText = (
         "position: absolute;" +
