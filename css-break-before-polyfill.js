@@ -206,13 +206,13 @@ function preparePrint() {
             let extraOutputPages = outputPage - lastOutputPage - 1;
             let lastNumOutputPages = outputPage - lastOutputPage;
             // debug
-            // console.log(`preparePrint: inputPage=${inputPage} outputPage=${outputPage} lastOutputPage=${lastOutputPage} extraOutputPages=${extraOutputPages} inputOdd=${inputOdd} outputOdd=${outputOdd}`);
+            // console.log(`css-break-before-polyfill: inputPage=${inputPage} outputPage=${outputPage} lastOutputPage=${lastOutputPage} extraOutputPages=${extraOutputPages} inputOdd=${inputOdd} outputOdd=${outputOdd}`);
             if (lastNumOutputPages > 1) {
-                console.log(`preparePrint: page overflow: input page ${inputPage - 1} covers ${lastNumOutputPages} output pages (${lastOutputPage}-${outputPage - 1})`);
+                console.log(`css-break-before-polyfill: page overflow: input page ${inputPage - 1} covers ${lastNumOutputPages} output pages (${lastOutputPage}-${outputPage - 1})`);
             }
             if (inputParity != 0 && inputOdd !== outputOdd) {
                 // TODO verify page numbers
-                console.log(`preparePrint: restoring page parity: inserting blank output page ${outputPage} to move input page ${inputPage} to output page ${outputPage + 1}`);
+                console.log(`css-break-before-polyfill: restoring page parity: inserting blank output page ${outputPage} to move input page ${inputPage} to output page ${outputPage + 1}`);
                 const blank = createDiv();
                 blank.className = "parity-padding";
                 blank.style.breakBefore = "page";
