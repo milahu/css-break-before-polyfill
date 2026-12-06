@@ -26,8 +26,8 @@ preparePrint: page overflow: input page 10 covers 5 output pages (18-22)
 
 ## bundle size
 
-- css-break-before-polyfill.js: 7.76 KB
-- css-break-before-polyfill.min.js: 3.35 KB
+- css-break-before-polyfill.js: 7.86 KB
+- css-break-before-polyfill.min.js: 3.41 KB
 
 ## browser support
 

@@ -215,6 +215,8 @@ function preparePrint() {
                 console.log(`preparePrint: restoring page parity: inserting blank output page ${outputPage} to move input page ${inputPage} to output page ${outputPage + 1}`);
                 const blank = createDiv();
                 blank.className = "parity-padding";
+                blank.style.breakBefore = "page";
+                blank.style.minHeight = "1px";
                 page.before(blank);
                 outputPage++;
             }
